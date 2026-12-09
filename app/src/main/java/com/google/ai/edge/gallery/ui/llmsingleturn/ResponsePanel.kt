@@ -33,7 +33,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +58,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -68,6 +71,7 @@ import com.google.ai.edge.gallery.data.Task
 import com.google.ai.edge.gallery.ui.common.BufferedFadingMarkdownText
 import com.google.ai.edge.gallery.ui.common.ScrollToBottomButton
 import com.google.ai.edge.gallery.ui.common.chat.MessageBodyLoading
+import com.google.ai.edge.gallery.ui.common.tts.rememberTextToSpeechHelper
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -97,6 +101,8 @@ fun ResponsePanel(
     rememberPagerState(initialPage = task.models.indexOf(model), pageCount = { task.models.size })
   val accelerator = model.getStringConfigValue(key = ConfigKeys.ACCELERATOR, defaultValue = "")
   val context = LocalContext.current
+  val ttsHelper = rememberTextToSpeechHelper()
+  val currentlySpeakingId by ttsHelper.currentlySpeakingId.collectAsState()
 
   // Select the "response" tab when prompt template changes.
   LaunchedEffect(selectedPromptTemplateType) { selectedOptionIndex = 0 }
@@ -184,26 +190,59 @@ fun ResponsePanel(
                     },
                 )
               }
-              // Copy button.
-              IconButton(
-                onClick = {
-                  scope.launch {
-                    val clipData = ClipData.newPlainText("response", response)
-                    val clipEntry = ClipEntry(clipData = clipData)
-                    clipboard.setClipEntry(clipEntry = clipEntry)
-                  }
-                },
-                colors =
-                  IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.primary,
-                  ),
+              // Action buttons: Read Aloud and Copy.
+              Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
-                Icon(
-                  Icons.Outlined.ContentCopy,
-                  contentDescription = stringResource(R.string.cd_copy_to_clipboard_icon),
-                  modifier = Modifier.size(20.dp),
-                )
+                if (response.isNotBlank() && !uiState.inProgress) {
+                  val responseSpeechId = remember(response) { System.identityHashCode(response).toString() }
+                  val isSpeaking = currentlySpeakingId == responseSpeechId
+                  IconButton(
+                    onClick = { ttsHelper.toggle(responseSpeechId, response) },
+                    modifier = Modifier.testTag("read_aloud_button"),
+                    colors =
+                      IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor =
+                          if (isSpeaking) MaterialTheme.colorScheme.primary
+                          else MaterialTheme.colorScheme.onSurfaceVariant,
+                      ),
+                  ) {
+                    Icon(
+                      imageVector =
+                        if (isSpeaking) Icons.Rounded.Stop
+                        else Icons.AutoMirrored.Rounded.VolumeUp,
+                      contentDescription =
+                        stringResource(
+                          if (isSpeaking) R.string.cd_stop_read_aloud
+                          else R.string.cd_read_aloud
+                        ),
+                      modifier = Modifier.size(20.dp),
+                    )
+                  }
+                }
+                IconButton(
+                  onClick = {
+                    scope.launch {
+                      val clipData = ClipData.newPlainText("response", response)
+                      val clipEntry = ClipEntry(clipData = clipData)
+                      clipboard.setClipEntry(clipEntry = clipEntry)
+                    }
+                  },
+                  modifier = Modifier.testTag("copy_response_button"),
+                  colors =
+                    IconButtonDefaults.iconButtonColors(
+                      containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                      contentColor = MaterialTheme.colorScheme.primary,
+                    ),
+                ) {
+                  Icon(
+                    Icons.Outlined.ContentCopy,
+                    contentDescription = stringResource(R.string.cd_copy_to_clipboard_icon),
+                    modifier = Modifier.size(20.dp),
+                  )
+                }
               }
 
               // "Scroll to bottom" button, only shown when the list is not at the bottom.

@@ -497,5 +497,7 @@
   <string name="cd_scroll_to_bottom">Scroll to bottom</string>
   <!-- Content description spoken when the "chat history" icon is focused. [CHAR_LIMIT=NONE] -->
   <string name="cd_chat_history">Chats</string>
+  <string name="cd_read_aloud">Read aloud</string>
+  <string name="cd_stop_read_aloud">Stop reading</string>
 
 </resources>

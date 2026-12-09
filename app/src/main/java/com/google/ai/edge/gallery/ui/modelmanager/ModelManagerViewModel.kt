@@ -607,6 +607,31 @@ constructor(
           }
         }
 
+        // Check if Gemini Nano is available via Android system AICore / ML Kit Prompt API
+        var isAiCoreAvailable = false
+        try {
+          val client = com.google.mlkit.genai.prompt.Generation.getClient()
+          val status = client.checkStatus()
+          isAiCoreAvailable = (status == com.google.mlkit.genai.common.FeatureStatus.AVAILABLE)
+          client.close()
+        } catch (e: Throwable) {
+          Log.d(TAG, "AICore check not available: ${e.message}")
+        }
+
+        if (isAiCoreAvailable) {
+          val geminiNano = com.google.ai.edge.gallery.data.createGeminiNanoModel()
+          for (taskId in listOf(
+            BuiltInTaskId.LLM_CHAT,
+            BuiltInTaskId.LLM_ASK_IMAGE,
+            BuiltInTaskId.LLM_PROMPT_LAB,
+          )) {
+            val task = localTasks.find { it.id == taskId }
+            if (task != null && task.models.none { it.name == geminiNano.name }) {
+              task.models.add(geminiNano)
+            }
+          }
+        }
+
         processTasks()
         _uiState.update {
           createUiState()
@@ -867,6 +892,15 @@ constructor(
    */
   private fun getModelDownloadStatus(model: Model): ModelDownloadStatus {
     Log.d(TAG, "Checking model ${model.name} download status...")
+
+    if (model.runtimeType == RuntimeType.AICORE) {
+      Log.d(TAG, "Model is AICore on-device service. Set status to SUCCEEDED")
+      return ModelDownloadStatus(
+        status = ModelDownloadStatusType.SUCCEEDED,
+        receivedBytes = 0,
+        totalBytes = 0,
+      )
+    }
 
     if (model.localFileRelativeDirPathOverride.isNotEmpty()) {
       Log.d(TAG, "Model has localFileRelativeDirPathOverride set. Set status to SUCCEEDED")

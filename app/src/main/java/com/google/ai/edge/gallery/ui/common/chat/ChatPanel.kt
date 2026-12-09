@@ -57,8 +57,10 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -96,6 +98,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -112,6 +115,7 @@ import com.google.ai.edge.gallery.ui.common.ErrorDialog
 import com.google.ai.edge.gallery.ui.common.FloatingBanner
 import com.google.ai.edge.gallery.ui.common.RotationalLoader
 import com.google.ai.edge.gallery.ui.common.ScrollToBottomButton
+import com.google.ai.edge.gallery.ui.common.tts.rememberTextToSpeechHelper
 import com.google.ai.edge.gallery.ui.modelmanager.ModelInitializationStatusType
 import com.google.ai.edge.gallery.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.gallery.ui.theme.customColors
@@ -165,6 +169,8 @@ fun ChatPanel(
     remember(clipboard) {
       { text -> clipboard.setPrimaryClip(ClipData.newPlainText("message", text)) }
     }
+  val ttsHelper = rememberTextToSpeechHelper()
+  val currentlySpeakingId by ttsHelper.currentlySpeakingId.collectAsState()
   val imageCountToLastConfigChange =
     remember(messages) {
       var imageCount = 0
@@ -548,9 +554,30 @@ fun ChatPanel(
                     ) {
                       LatencyText(message = message)
                       if (message is ChatMessageText && !uiState.inProgress) {
+                        val messageId = remember(message) { System.identityHashCode(message).toString() }
+                        val isSpeaking = currentlySpeakingId == messageId
+                        IconButton(
+                          onClick = { ttsHelper.toggle(messageId, message.content) },
+                          modifier = Modifier.size(28.dp).testTag("read_aloud_button"),
+                        ) {
+                          Icon(
+                            imageVector =
+                              if (isSpeaking) Icons.Rounded.Stop
+                              else Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription =
+                              stringResource(
+                                if (isSpeaking) R.string.cd_stop_read_aloud
+                                else R.string.cd_read_aloud
+                              ),
+                            tint =
+                              if (isSpeaking) MaterialTheme.colorScheme.primary
+                              else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp),
+                          )
+                        }
                         IconButton(
                           onClick = { copyToClipboard(message.content) },
-                          modifier = Modifier.size(28.dp),
+                          modifier = Modifier.size(28.dp).testTag("copy_message_button"),
                         ) {
                           Icon(
                             imageVector = Icons.Rounded.ContentCopy,

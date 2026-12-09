@@ -17,6 +17,7 @@
 package com.google.ai.edge.gallery.runtime
 
 import com.google.ai.edge.gallery.data.Model
+import com.google.ai.edge.gallery.data.RuntimeType
 import com.google.ai.edge.gallery.ui.llmchat.LlmChatModelHelper
 
 var testingModelHelper: LlmModelHelper? = null
@@ -26,5 +27,8 @@ val Model.runtimeHelper: LlmModelHelper
     testingModelHelper?.let {
       return it
     }
-    return LlmChatModelHelper
+    return when (runtimeType) {
+      RuntimeType.AICORE -> AiCoreModelHelper
+      else -> LlmChatModelHelper
+    }
   }

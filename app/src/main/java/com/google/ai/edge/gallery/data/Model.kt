@@ -435,6 +435,40 @@ data class ModelDownloadStatus(
 val EMPTY_MODEL: Model =
   Model(name = "empty", downloadFileName = "empty.tflite", url = "", sizeInBytes = 0L)
 
+const val AICORE_GEMINI_NANO_MODEL_NAME = "gemini-nano"
+
+fun createGeminiNanoModel(): Model {
+  val model =
+    Model(
+      name = AICORE_GEMINI_NANO_MODEL_NAME,
+      displayName = "Gemini Nano (On-Device)",
+      info =
+        "Google Gemini Nano running locally on device via Android system AICore / ML Kit Prompt API.",
+      url = "",
+      downloadFileName = "",
+      configs =
+        createAICoreConfigs(
+          defaultMaxToken = 4096,
+          defaultTopK = 40,
+          defaultTemperature = 0.7f,
+          accelerators = listOf(Accelerator.NPU, Accelerator.GPU),
+          defaultMaxOutputTokens = 1024,
+        ),
+      isLlm = true,
+      runtimeType = RuntimeType.AICORE,
+      llmSupportImage = true,
+      llmSupportAudio = false,
+      llmSupportTinyGarden = false,
+      llmSupportMobileActions = false,
+      showBenchmarkButton = false,
+      showRunAgainButton = true,
+      learnMoreUrl = "https://developer.android.com/ai/aicore",
+      bestForTaskIds = listOf(BuiltInTaskId.LLM_CHAT, BuiltInTaskId.LLM_ASK_IMAGE),
+    )
+  model.preProcess()
+  return model
+}
+
 val Model.supportModelBenchmark: Boolean
   get() =
     runtimeType == RuntimeType.LITERT_LM ||
