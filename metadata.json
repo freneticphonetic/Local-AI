@@ -1,0 +1,8 @@
+{
+  "name": "Offline AI Gallery",
+  "description": "Local-first Android workspace for running compatible AI models on-device without network access.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
